@@ -21,23 +21,29 @@ const CHARS={
  ewok:{name:'Wicket the Ewok',tag:'Star Wars: Ewok missions · sling stones + waddle',weapon:'rock',jump:0.95,speed:0.9},
 };
 /* ---------------- canvas sizing ---------------- */
-function resize(){W=innerWidth;H=innerHeight;DPR=Math.min(devicePixelRatio||1,2);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);portrait=H>W*1.1;
+/* Peter Oct 31 9:12 PM: iPhone cutoff fix - size to the VISIBLE viewport */
+function viewWH(){const vv=window.visualViewport,de=document.documentElement;let w=innerWidth||de.clientWidth,h=innerHeight||de.clientHeight;
+ if(de.clientHeight>0)h=Math.min(h,de.clientHeight);if(vv&&vv.scale>0.99&&vv.scale<1.01){w=Math.min(w,vv.width)||w;h=Math.min(h,vv.height)||h}return[Math.max(1,Math.round(w)),Math.max(1,Math.round(h))]}
+function resize(){[W,H]=viewWH();DPR=Math.min(devicePixelRatio||1,2);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);portrait=H>W*1.1;
  if(portrait){VV=540;S=W/clamp(W*1.05,400,470);gameH=VV*S;if(gameH>H*0.62){S=H*0.62/VV;gameH=VV*S}gameTop=Math.round(clamp((H-gameH)*0.25,40,150))}else{VV=clamp(Math.round(540*Math.min(1,(W/H)/2.6)),440,540);S=H/VV;gameH=H;gameTop=0}
  viewW=W/S;layoutPad()}
 function layoutPad(){const pad=$('pad'),bj=$('bJump'),bt=$('bThrow'),hint=$('swipeHint'),bs=$('bSpec');
- /* Peter Oct 30 9:40 PM: cluster like his screenshot - JUMP big orange far bottom-right, THROW smaller green up-left of it, SPECIAL above THROW */
- [bj,bt,bs].forEach(b=>{if(b){b.style.left='';b.style.right=''}});
+ /* Peter Oct 31 9:10 PM: NES pad - THROW (green) left, JUMP (orange) right, level, both the old THROW size.
+    Villain mode has 3 buttons -> N64-style diamond, all the same smaller size: SPECIAL left, ATTACK top, JUMP right (bottom slot empty). */
+ [bj,bt,bs].forEach(b=>{if(b){b.style.left='';b.style.right='';b.style.top=''}});
+ const vm=!!bs&&document.body.classList.contains('vm');
+ const fs=(e,v)=>e.style.setProperty('font-size',Math.round(v)+'px','important');
+ const put=(e,d,r,b)=>{e.style.width=e.style.height=d+'px';e.style.right=Math.round(r)+'px';e.style.bottom=Math.round(b)+'px'};
+ let sm,mr,mb,d;
  if(portrait){const top=gameTop+gameH,ph=H-top;pad.style.top=top+'px';pad.style.height=ph+'px';
-  const big=Math.round(clamp(ph*0.36,92,124)),sm=Math.round(big*0.84),bot=Math.round(clamp(ph*0.14,18,46));
-  bj.style.width=bj.style.height=big+'px';bt.style.width=bt.style.height=sm+'px';
-  bj.style.right='16px';bj.style.bottom=bot+'px';bt.style.right=(16+big+14)+'px';let tb=bot+big*0.42;if(tb+sm>ph-8)tb=ph-sm-8;bt.style.bottom=Math.round(tb)+'px';
-  hint.style.top='14px';hint.style.display='';
-  if(bs){const z=Math.round(sm*0.72);bs.style.width=bs.style.height=z+'px';bs.style.right=(16+big+14+sm+12)+'px';bs.style.bottom=Math.round(tb+(sm-z)/2)+'px'}}
- else{pad.style.top='auto';pad.style.height='0';const big=Math.round(clamp(H*0.21,72,96)),sm=Math.round(big*0.82);
-  bj.style.width=bj.style.height=big+'px';bt.style.width=bt.style.height=sm+'px';
-  bj.style.right='14px';bj.style.bottom='12px';bt.style.right=(14+big+10)+'px';bt.style.bottom=Math.round(12+big*0.18)+'px';hint.style.display='none';
-  if(bs){const z=Math.round(sm*0.72);bs.style.width=bs.style.height=z+'px';bs.style.right=Math.round(14+big+10+(sm-z)/2)+'px';bs.style.bottom=Math.round(12+big*0.18+sm+10)+'px'}}}
-addEventListener('resize',resize);resize();
+  const big=Math.round(clamp(ph*0.36,92,124));sm=Math.round(big*0.84);mr=16;mb=Math.round(clamp(ph*0.14,18,46));
+  d=Math.round(clamp(Math.min(W*0.165,ph*0.24),54,70));
+  hint.style.top='14px';hint.style.display=''}
+ else{pad.style.top='auto';pad.style.height='0';const big=Math.round(clamp(H*0.21,72,96));sm=Math.round(big*0.82);mr=14;mb=12;
+  d=Math.round(clamp(H*0.15,48,62));hint.style.display='none'}
+ if(!vm){put(bj,sm,mr,mb);put(bt,sm,mr+sm+(portrait?18:16),mb);fs(bj,Math.min(22,sm*0.27));fs(bt,Math.min(17,sm*0.2))}
+ else{const off=Math.ceil((d+8)/1.414);put(bj,d,mr,mb);put(bt,d,mr+off,mb+off);put(bs,d,mr+2*off,mb);fs(bj,d*0.24);fs(bt,d*0.17);fs(bs,d*0.15)}}
+addEventListener('resize',resize);resize();if(window.visualViewport)visualViewport.addEventListener('resize',resize);setInterval(()=>{const [w,h]=viewWH();if(w!==W||h!==H)resize()},400);
 /* ---------------- audio ---------------- */
 const AU={ctx:null,master:null,music:null,sfx:null,muted:!!save.muted,cur:null,timer:null,
  init(){if(this.ctx)return;try{const C=window.AudioContext||window.webkitAudioContext;this.ctx=new C();this.master=this.ctx.createGain();this.master.gain.value=this.muted?0:1;this.master.connect(this.ctx.destination);this.music=this.ctx.createGain();this.music.gain.value=0.42;this.music.connect(this.master);this.sfx=this.ctx.createGain();this.sfx.gain.value=0.9;this.sfx.connect(this.master)}catch(e){this.ctx=null}},
@@ -151,7 +157,7 @@ function shake(a){G.shake=Math.max(G.shake,a)}
 const TFX=(n,x,y,o)=>{try{window.TacoFX&&TacoFX.emit(n,x,y,o)}catch(e){}};
 function hitstop(t){G.hs=Math.max(G.hs,t)}
 /* ---------------- start a level ---------------- */
-function startLevel(id){const L=LEVELS[id];if(!L){console.warn('missing level',id);return}document.body.classList.remove('vm');$('bThrow').textContent='THROW';
+function startLevel(id){const L=LEVELS[id];if(!L){console.warn('missing level',id);return}document.body.classList.remove('vm');layoutPad();$('bThrow').textContent='THROW';
  G={id,L,mode:L.mode,theme:L.theme,t:0,cam:{x:0,y:VH-VV},parts:[],texts:[],shots:[],eshots:[],enemies:[],pickups:[],plats:[],solids:[],hazards:[],springs:[],checkpoints:[],allies:[],boss:null,shake:0,hs:0,combo:0,comboT:0,clear:false,clearT:0,deadT:0,banner:{s:L.name,t:2.6},bossOn:false,arena:null,flash:0,bg:L.bg||L.theme};
  if(L.mode==='flight'){G.p={x:0,y:0,w:1,h:1,hp:5,maxHp:5};return startFlight(L)}
  const p={x:L.start.x,y:L.start.y-50,w:30,h:46,vx:0,vy:0,onGround:false,face:1,coy:0,jb:0,runT:0,inv:1.5,star:0,throwT:0,cool:0,dj:0,jumping:false,ladder:false,dead:false,anim:0};
@@ -937,7 +943,7 @@ function newVillainRun(v){run={ch:v.hero,list:[v.level],idx:0,lives:3,hp:3,score
 function vCapture(){const s=!!(K.S||VIRT.spec||GPK.S),d=!!inp.D;
  VIN.L=inp.L;VIN.R=inp.R;VIN.U=inp.U;VIN.D=inp.D;VIN.jump=inp.jump;VIN.jumpPressed=inp.jumpPressed;VIN.throw=inp.throw;VIN.throwPressed=inp.throwPressed;VIN.spec=s;VIN.specPressed=((s&&!vPrevS)||(d&&!vPrevD))?1:0;vPrevS=s;vPrevD=d}
 /* --- level setup --- */
-function setupVillain(v){const L=G.L,p=G.p;document.body.classList.add('vm');$('bThrow').textContent='ATTACK';
+function setupVillain(v){const L=G.L,p=G.p;document.body.classList.add('vm');layoutPad();$('bThrow').textContent='ATTACK';
  G.bossType=null;G.gaunt=null;G.allBossDone=true;
  /* the showdown is the level's last ~3800 px; chasms wider than a jump get a ground bridge so the AI hero (and you) can cross */
  const gs=L.ground.slice().sort((a,b)=>a[0]-b[0]);let sx=Math.max(L.start.x,L.goal.x-(v.section||3800));
